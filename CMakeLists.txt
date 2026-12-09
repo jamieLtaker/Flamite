@@ -1,26 +1,24 @@
-cmake_minimum_required(VERSION 3.15.0)
-project(MyApp C CXX)
+cmake_minimum_required(VERSION 3.15)
+project(MyArtApp LANGUAGES C CXX)
+
 set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-get_filename_component(UL_SDK_PATH "${CMAKE_CURRENT_SOURCE_DIR}/SDK" REALPATH)
-list(PREPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
-set(CMAKE_INSTALL_PREFIX "${CMAKE_CURRENT_BINARY_DIR}/out" CACHE PATH "Install prefix" FORCE)
-include(Common)
+find_package(Ultralight REQUIRED)
 
-# Set this to TRUE to embed assets directly into the executable.
-set(SHOULD_EMBED_FILES FALSE)
 
-# Set your source files here.
-set(SOURCE_FILES "src/MyApp.h"
-                 "src/MyApp.cpp"
-                 "src/main.cpp")
+add_executable(MyArtApp main.cpp gl.c include/miniz/miniz.c DrawingLayer.cpp Brush.cpp Util.cpp include/lodepng/lodepng.cpp include/pugixml/pugixml.cpp Project.cpp BrushListController.cpp)   # <-- this line must have real files
+target_include_directories(MyArtApp PRIVATE include/)
+target_include_directories(MyArtApp PRIVATE include/miniz)
+target_include_directories(MyArtApp PRIVATE include/lodepng)
+target_include_directories(MyArtApp PRIVATE include/pugixml)
 
-if (SHOULD_EMBED_FILES)
-	set(SOURCE_FILES ${SOURCE_FILES}
-					 "src/platform/EmbeddedFileSystem.h"
-					 "src/platform/EmbeddedFileSystem.cpp")
-    add_app(MyApp EMBED_FILES SOURCES ${SOURCE_FILES})
-else ()
-    add_app(MyApp SOURCES ${SOURCE_FILES})
-endif ()
+
+find_package(GLEW REQUIRED)
+target_link_libraries(MyArtApp PRIVATE GLEW::GLEW)
+
+find_package(glfw3 REQUIRED)
+target_link_libraries(MyArtApp PRIVATE glfw)
+
+target_link_libraries(MyArtApp PRIVATE GL)
+target_link_libraries(MyArtApp PRIVATE Ultralight::AppCore)
+ultralight_copy_runtime_files(MyArtApp)
