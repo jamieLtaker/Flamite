@@ -1,0 +1,252 @@
+* {
+    margin: 2px;
+    padding: 0px;
+    margin:0px;
+    /*user-select: none;*/
+    font-family: "Segoe UI", sans-serif;
+    font-size: 10pt;
+    background-color: rgb(240, 240, 240);
+    -webkit-user-select: none;
+    user-select: none;
+    
+}
+html {
+    background-color: rgb(160, 160, 160);
+    max-height:100%;
+}
+body {
+    background: transparent;
+    
+    width:100%;
+    height:100%;
+    position:absolute;
+    display: flex;
+    flex-direction: column;
+}
+h1, select {
+    background-color: rgb(220, 220, 220);
+    border: solid 1px rgb(185, 185, 185);
+
+}
+h1 {
+    font-weight: normal;
+    padding:4px 3px 0px 3px;
+    margin: 0px 0px 4px 0px;
+}
+select {
+    height: 20px;
+    margin: 0px 4px 0px 4px;
+}
+p {
+    margin: 4px;
+}
+main {
+    background-color: transparent;
+    display: flex;
+    flex-grow:1;
+}
+
+#leftDocker {
+    padding-right:4px;
+}
+
+#rightDocker {
+    padding-left:4px;
+}
+
+#leftDocker, #rightDocker {
+    height:100%;
+    display: flex;
+    flex-direction: row;
+    overflow:clip;
+}
+
+#bottomMargin {
+    height:20px;
+}
+
+button {
+    background-color: transparent;
+    border: 1px solid transparent;
+    background-repeat: no-repeat;
+    background-position: center;
+    margin: 1px;
+}
+
+
+hr {
+    border:none;
+    background-color: rgb(127, 127, 127, 0.25);
+}
+
+.toolbar {
+    border: 1px outset white;
+    display: flex;
+    align-items: center;
+    padding: 1px;
+}
+.toolbar:last-child {
+    flex-grow: 8;
+}
+.staticToolbar {
+    height: 28px;
+    align-items: center;
+}
+
+.toolbarRow {
+    display: flex;
+    flex-direction: row;
+    width:100%;
+}
+.toolbarRow .toolbar {
+    flex-direction: row;
+}
+.toolbarRow .handle {
+    height:100%;
+    width:8px;
+    background-image: url("handle.png");
+    background-repeat: repeat-y;
+    border: none;
+}
+.toolbarRow hr {
+    width:1px;
+    height:calc(100% - 8px);
+}
+
+.toolbarColumn {
+    display: flex;
+    flex-direction: column;
+    height:100%;
+}
+.toolbarColumn .toolbar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.toolbarColumn .handle {
+    width: 100%;
+    height:8px;
+    background-image: url("handle.png");
+    background-repeat: repeat-x;
+    border: none;
+}
+.toolbarColumn hr {
+    width:calc(100% - 8px);
+    height:1px;
+}
+
+.btnStdMedium {
+    width: 31px;
+    height: 29px;
+}
+.btnStdSmall {
+    width: 25px;
+    height: 24px;
+}
+.btnHeaderTiny {
+    width: 15px;
+    height: 14px;
+    float: right;
+}
+
+.cell {
+    width: 14px;
+    height: 14px;
+    background: none;
+}
+.swatch {
+    width: 12px;
+    height: 12px;
+    border:solid 1px rgb(230, 230, 230);
+}
+#paletteTable {
+    background-image: url("checker3.png");
+    background-repeat: repeat;
+}
+tr {
+    background: none;
+}
+
+nav {
+    display: flex;
+    background-color: white;
+    border-bottom: 1px solid rgb(240, 240, 240);
+}
+nav > button {
+    font-size: 10pt;
+    padding:1px 7px 1px 7px;
+    margin:0px;
+}
+button:hover {
+    background-color: rgb(0, 140, 255, 0.1);
+    border: 1px solid rgb(0, 140, 255, 0.2)
+
+}
+button:active {
+    background-color: rgb(0, 140, 255, 0.2);
+    border: 1px solid rgb(0, 140, 255, 0.4)
+
+}
+#canvas {
+}
+#canvasContainer {
+    background:none;
+    flex-grow:1;
+    display: flex;         /* NEW, Spec - Firefox, Chrome, Opera */
+
+  justify-content: center;
+  align-items: center;
+}
+.compressable {
+    overflow-y: scroll;
+    background-color: rgb(127, 127, 127);
+    flex-grow: 1;
+}
+.compressable table {
+    border-right: 1px solid white;
+    border-collapse: collapse;
+}
+#layerList > li {
+    height:40px;
+    border:1px solid black;
+    display: flex;
+    flex-direction: row;
+}
+#brushList > li {
+    height:22px;
+    border:1px solid black;
+    display: flex;
+    flex-direction: row;
+}
+li > button {
+    width:100%;
+    height:100%;
+    display: flex;
+    align-items: left;
+}
+.widgetColumn {
+    display: flex;
+    flex-direction: column;
+
+    height:100%;
+}
+.widgetColumn > * {
+    resize:vertical;
+    overflow: scroll;
+    min-height:100px;
+    display: flex;
+    flex-direction: column;
+}
+.widgetColumn > *:last-child {
+    flex-grow:1 !important;
+    resize:none !important;
+}
+
+button > * {
+    background:none;
+    margin: auto 4px auto 4px;
+}
+.layerIcon {
+    height:100%;
+    aspect-ratio:1;
+}
