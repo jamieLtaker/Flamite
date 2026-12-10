@@ -57,6 +57,8 @@ void MyApp::OnDOMReady(View* caller, uint64_t frame_id, bool is_main_frame, cons
     brushList_ = new BrushListController(panel_->view().get());
     brushList_->Populate();
 
+    project->LoadProject("/build/test.psd");
+
     project->UpdateLayerList();
 }
 

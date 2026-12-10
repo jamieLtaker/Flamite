@@ -82,11 +82,8 @@ void DrawingLayer::StampBrush(float x, float y, float size, GLuint brushTexture,
   glDisable(GL_CULL_FACE);
   glDisable(GL_DEPTH_TEST);
   glDisable(GL_SCISSOR_TEST);
-  glEnable(GL_BLEND);
-  glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-  /*
-  glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA),
-                    GL_ONE,       GL_ONE_MINUS_SRC_ALPHA);(*/
+ glEnable(GL_BLEND);
+glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 
   // Clip-space position and half-size
   float cx = (x / (float)width_)  * 2.0f - 1.0f;
@@ -119,6 +116,7 @@ void DrawingLayer::StampBrush(float x, float y, float size, GLuint brushTexture,
   GLint colorLoc = glGetUniformLocation(program_, "uColor");
   if (colorLoc >= 0)
     glUniform4f(colorLoc, 0.0f, 0.0f, 0.0f, brushOpacity);
+
 
   // VAO / VBO
   glBindVertexArray(vao_);

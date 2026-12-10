@@ -2,9 +2,14 @@
 #include <Ultralight/Ultralight.h>
 #include <Ultralight/DOM.h>
 #include <iostream>
+#include <fstream>
 #include "Util.h"
 #include "MyApp.h"
-
+extern "C" {
+#include <openpsd/psd.h>
+#include <openpsd/psd_stream.h>
+#include <openpsd/psd_error.h>
+}
 GLFWwindow* Project::drawingWindow = nullptr;
 GLFWwindow* Project::ultralightWindow = nullptr;
 
@@ -19,6 +24,88 @@ void Project::InitShaders() {
     (shaderPath / "basic.frag").c_str()
   );
 }
+
+// Loads a PSD/PSB from disk and returns the parsed document.
+// Returns nullptr on failure. Caller must free with psd_document_free().
+psd_document_t* loadPSDFromPath(const std::string& path)
+{
+    std::ifstream file(path, std::ios::binary | std::ios::ate);
+    if (!file) return nullptr;
+
+    auto size = static_cast<size_t>(file.tellg());
+    if (size == 0) return nullptr;
+
+    file.seekg(0);
+    std::vector<uint8_t> buffer(size);
+    if (!file.read(reinterpret_cast<char*>(buffer.data()), size))
+        return nullptr;
+
+    psd_stream_t* stream = psd_stream_create_buffer(nullptr, buffer.data(), buffer.size());
+    if (!stream) return nullptr;
+
+    psd_status_t status = PSD_OK;
+    psd_document_t* doc = psd_parse_ex(stream, nullptr, &status);
+
+    psd_stream_destroy(stream);   // stream is no longer needed after parse
+
+    if (status != PSD_OK || !doc) {
+        if (doc) psd_document_free(doc);
+        return nullptr;
+    }
+
+    return doc;
+}
+
+void Project::LoadProject(const std::string& path) {
+  psd_document_t* doc = loadPSDFromPath(path);
+
+  int32_t layerCount = 0;
+  psd_document_get_layer_count(doc, &layerCount);
+
+
+    for (int32_t i = 0; i < layerCount; ++i) {
+      // --- Name (UTF-8) ---
+      const uint8_t* name = nullptr;
+      size_t nameLen = 0;
+      psd_document_get_layer_name(doc, i, &name, &nameLen);
+      // name is valid only while the document lives
+
+      // --- Bounds (document coordinates) ---
+      int32_t top, left, bottom, right;
+      psd_document_get_layer_bounds(doc, i, &top, &left, &bottom, &right);
+      int width  = right - left;
+      int height = bottom - top;
+
+      // --- Opacity (0–255) and flags ---
+      uint8_t opacity = 0, flags = 0;
+      psd_document_get_layer_properties(doc, i, &opacity, &flags);
+      // flags bit meanings (Photoshop):
+      // bit 0 = transparency protected
+      // bit 1 = visible (0 = visible, 1 = hidden)  ← note inverted
+      // bit 2 = obsolete
+      // bit 3 = irrelevant to pixel data
+      // bit 4 = pixel data irrelevant to appearance
+      bool isVisible = (flags & 0x02) == 0;
+
+      // --- Blend mode (4-byte codes) ---
+      uint32_t blendSig = 0, blendKey = 0;
+      psd_document_get_layer_blend_mode(doc, i, &blendSig, &blendKey);
+      // Common keys: 'norm', 'mul ', 'scrn', 'over', 'add ', etc.
+      // Signature is almost always '8BIM'
+
+      // --- Layer type / features (optional) ---
+      psd_layer_type_t layerType = PSD_LAYER_TYPE_EMPTY;
+      psd_document_get_layer_type(doc, i, &layerType);
+
+      psd_layer_features_t features = {};
+      psd_document_get_layer_features(doc, i, &features);
+
+      // --- Channel count (optional) ---
+      size_t channelCount = 0;
+      psd_document_get_layer_channel_count(doc, i, &channelCount);
+  }
+}
+
 Project::Project(int width, int height)
   : width_(width), height_(height) {
 

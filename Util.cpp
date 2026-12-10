@@ -105,8 +105,8 @@ std::vector<GLuint> Util::LoadGBR(const std::filesystem::path& path) {
     for (size_t i = 0; i < width * height; i++) {
       unsigned char v = data[i];
       rgba[i*4 + 0] = v;
-      rgba[i*4 + 1] = v;
-      rgba[i*4 + 2] = v;
+      rgba[i*4 + 1] = 255 - v;
+      rgba[i*4 + 2] = 255 - v;
       rgba[i*4 + 3] = 255;
     }
   } else {
@@ -212,8 +212,8 @@ std::vector<GLuint> Util::LoadGIH(const std::filesystem::path& path) {
     for (size_t i = 0; i < pixelCount; i++) {
       unsigned char v = data[i];
       rgba[i*4 + 0] = v;
-      rgba[i*4 + 1] = v;
-      rgba[i*4 + 2] = v;
+      rgba[i*4 + 1] = 255 - v;
+      rgba[i*4 + 2] = 255 - v;
       rgba[i*4 + 3] = 255;
     }
 
@@ -242,24 +242,42 @@ glGenerateMipmap(GL_TEXTURE_2D);
 
 
 GLuint Util::LoadPNG(const char* path) {
-//std::cout << "CWD: " << std::filesystem::current_path() << "\n";
   int w, h, channels;
-  unsigned char* data = stbi_load(path, &w, &h, &channels, 4); // force RGBA
+  unsigned char* data = stbi_load(path, &w, &h, &channels, 1);  // force 1 channel
   if (!data) {
-    std::cerr << "stbi error: " << stbi_failure_reason() << "\n";
-    return 0;
+      std::cerr << "stbi error: " << stbi_failure_reason() << "\n";
+      return 0;
   }
+
+
+int pixelCount = w * h;
+int comps = 1; // change to 1 if you loaded greyscale
+
+for (int i = 0; i < pixelCount; ++i) {
+    unsigned char* px = data + i * comps;
+    for (int c = 0; c < comps; ++c) {
+        px[c] = 255 - px[c];   // invert each channel
+    }
+}
 
   GLuint tex;
   glGenTextures(1, &tex);
   glBindTexture(GL_TEXTURE_2D, tex);
-  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
+
+  // Upload as GL_RED (or GL_R8)
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, w, h, 0, GL_RED, GL_UNSIGNED_BYTE, data);
+
+  // Optional: make .r, .g, .b all return the greyscale value, and .a = 1
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_R, GL_RED);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_G, GL_RED);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_B, GL_RED);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_A, GL_ONE);
+
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-glGenerateMipmap(GL_TEXTURE_2D);
-  glBindTexture(GL_TEXTURE_2D, 0);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+  glGenerateMipmap(GL_TEXTURE_2D);
 
   stbi_image_free(data);
   return tex;

@@ -10,8 +10,11 @@ target_include_directories(MyArtApp PRIVATE include/miniz)
 target_include_directories(MyArtApp PRIVATE include/lodepng)
 target_include_directories(MyArtApp PRIVATE include/pugixml)
 
-add_subdirectory(include/OpenPSD)
-target_link_libraries(MyArtApp PRIVATE openpsd)
+# Add OpenPSD sources directly
+file(GLOB OPENPSD_SOURCES "include/openpsd/src/*.c")
+message(STATUS "OpenPSD sources: ${OPENPSD_SOURCES}")
+target_sources(MyArtApp PRIVATE ${OPENPSD_SOURCES})
+
 
 find_package(GLEW REQUIRED)
 target_link_libraries(MyArtApp PRIVATE GLEW::GLEW)
