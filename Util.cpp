@@ -13,6 +13,14 @@
 
 Project* Util::active_project = nullptr;
 
+std::filesystem::path Util::GetExecutableDir() {
+  char result[PATH_MAX];
+  ssize_t count = readlink("/proc/self/exe", result, PATH_MAX);
+  if (count != -1) {
+    return std::filesystem::path(std::string(result, count)).parent_path();
+  }
+  return std::filesystem::current_path(); // fallback
+}
 
 std::string LoadFile(const char* path) {
   std::ifstream file(path);
@@ -96,9 +104,9 @@ std::vector<GLuint> Util::LoadGBR(const std::filesystem::path& path) {
   if (bytes == 1) {
     for (size_t i = 0; i < width * height; i++) {
       unsigned char v = data[i];
-      rgba[i*4 + 0] = 255 - v;
-      rgba[i*4 + 1] = 255 - v;
-      rgba[i*4 + 2] = 255 - v;
+      rgba[i*4 + 0] = v;
+      rgba[i*4 + 1] = v;
+      rgba[i*4 + 2] = v;
       rgba[i*4 + 3] = 255;
     }
   } else {
@@ -203,9 +211,9 @@ std::vector<GLuint> Util::LoadGIH(const std::filesystem::path& path) {
     std::vector<unsigned char> rgba(pixelCount * 4);
     for (size_t i = 0; i < pixelCount; i++) {
       unsigned char v = data[i];
-      rgba[i*4 + 0] = 255 - v;
-      rgba[i*4 + 1] = 255 - v;
-      rgba[i*4 + 2] = 255 - v;
+      rgba[i*4 + 0] = v;
+      rgba[i*4 + 1] = v;
+      rgba[i*4 + 2] = v;
       rgba[i*4 + 3] = 255;
     }
 

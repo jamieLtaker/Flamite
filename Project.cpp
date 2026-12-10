@@ -1,10 +1,24 @@
 #include "Project.h"
 #include <Ultralight/Ultralight.h>
+#include <Ultralight/DOM.h>
 #include <iostream>
+#include "Util.h"
+#include "MyApp.h"
 
 GLFWwindow* Project::drawingWindow = nullptr;
 GLFWwindow* Project::ultralightWindow = nullptr;
 
+void Project::InitShaders() {
+
+
+  /// Usage
+  auto exeDir = Util::GetExecutableDir();
+  auto shaderPath = exeDir / "shaders";
+  compositeShader_ = Util::LoadShaderProgram(
+    (shaderPath / "basic.vert").c_str(),
+    (shaderPath / "basic.frag").c_str()
+  );
+}
 Project::Project(int width, int height)
   : width_(width), height_(height) {
 
@@ -15,17 +29,53 @@ Project::Project(int width, int height)
   source_ = ultralight::ImageSource::CreateFromBitmap(bitmap_);
   ultralight::ImageSourceProvider::instance().AddImageSource("canvas", source_);
 
+  InitShaders();
   InitCompositeGL();
 
   DrawingLayer* firstLayer = new DrawingLayer(width, height);
     layers.push_back(firstLayer);
     active_layer = firstLayer;
-
-
-
-
-
 }
+
+
+
+void Project::UpdateLayerList() {
+      if (!MyApp::view_
+      ) {  // or however you actually store it
+        std::cout << "No view!\n";
+        return;
+    }
+
+  ultralight::dom::Document document(MyApp::view_);
+  auto list = document.getElementById("layerList");
+
+
+  for (DrawingLayer *layer : layers) {
+    auto item = document.createElement("li");
+    item.className = "brushListItem";
+
+      auto btn = document.createElement("button");
+      item.appendChild(btn);
+
+        auto img = document.createElement("img");
+        img.setAttribute("class", "layerIcon");
+        btn.appendChild(img);
+
+        auto span = document.createElement("span");
+        span.textContent = layer->name;
+        btn.appendChild(span);
+
+    btn.addEventListener("click", [this, layer](ultralight::dom::Event) {
+        std::cout << "Clicked layer " << std::endl;
+        active_layer = layer;
+    });
+
+    list.appendChild(item);
+  }
+}
+
+
+
 
 void Project::InitCompositeGL() {
   // Composite texture + FBO
@@ -75,6 +125,9 @@ void Project::InitCompositeGL() {
   glBindVertexArray(0);
 }
 
+
+
+
 void Project::Composite() {
     glBindFramebuffer(GL_FRAMEBUFFER, compositeFBO_);
     glViewport(0, 0, width_, height_);
@@ -86,7 +139,7 @@ void Project::Composite() {
 
     // Bind your composite shader (the one that samples texture unit 0
     // and multiplies by a uniform float opacity)
-    GLuint compositeShader_ = DrawingLayer::program_;
+    //GLuint compositeShader_ = DrawingLayer::program_;
     glUseProgram(compositeShader_);
 
     for (DrawingLayer* layer : layers) {

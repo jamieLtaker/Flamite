@@ -2,6 +2,7 @@
 #include <GL/glew.h>
 #include <Ultralight/ImageSource.h>
 #include <vector>
+#include <string>
 
 using ultralight::RefPtr;
 
@@ -26,6 +27,7 @@ public:
   int GetHeight() const { return height_; }
 
   float opacity = 1.0;
+  std::string name = "Layer1";
 
    static GLuint program_;
 private:

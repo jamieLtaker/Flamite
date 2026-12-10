@@ -10,14 +10,6 @@
 GLuint DrawingLayer::program_ = 0;
 
 
-std::filesystem::path GetExecutableDir() {
-  char result[PATH_MAX];
-  ssize_t count = readlink("/proc/self/exe", result, PATH_MAX);
-  if (count != -1) {
-    return std::filesystem::path(std::string(result, count)).parent_path();
-  }
-  return std::filesystem::current_path(); // fallback
-}
 
 void DrawingLayer::InitShaders() {
 
@@ -29,10 +21,10 @@ void DrawingLayer::InitShaders() {
   };
 
   /// Usage
-  auto exeDir = GetExecutableDir();
+  auto exeDir = Util::GetExecutableDir();
   auto shaderPath = exeDir / "shaders";
   program_ = Util::LoadShaderProgram(
-    (shaderPath / "brush.vert").c_str(),
+    (shaderPath / "basic.vert").c_str(),
     (shaderPath / "brush.frag").c_str()
   );
 }
@@ -45,6 +37,7 @@ DrawingLayer::DrawingLayer(int width, int height)
   : width_(width), height_(height) {
   InitGL();
   InitShaders();
+  //Util::active_project->UpdateLayerList();
 }
 
 DrawingLayer::~DrawingLayer() {
@@ -90,8 +83,10 @@ void DrawingLayer::StampBrush(float x, float y, float size, GLuint brushTexture,
   glDisable(GL_DEPTH_TEST);
   glDisable(GL_SCISSOR_TEST);
   glEnable(GL_BLEND);
-  glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA,
-                    GL_ONE,       GL_ONE_MINUS_SRC_ALPHA);
+  glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+  /*
+  glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA),
+                    GL_ONE,       GL_ONE_MINUS_SRC_ALPHA);(*/
 
   // Clip-space position and half-size
   float cx = (x / (float)width_)  * 2.0f - 1.0f;

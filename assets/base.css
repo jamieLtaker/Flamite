@@ -257,10 +257,13 @@ li > button {
 
 .widgetColumn > * {
     flex: 1 1 auto;
-    min-height: 0;
+    min-height: 100px;
     overflow: auto;
     display: flex;
     flex-direction: column;
+}
+.flexColumn {
+    resize:vertical;
 }
 
 .widgetColumn > *:last-child {

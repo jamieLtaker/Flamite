@@ -16,11 +16,11 @@ BrushListController::BrushListController(ultralight::View* view) {
 }
 
 void BrushListController::Populate() {
-  if (!view_) {std::cout<<"AAAA2"; return;}
+  if (!view_) return;
 
   ultralight::dom::Document document(view_);
   auto list = document.getElementById("brushList");
-  if (!list) {std::cout<<"AAAA"; return;}
+  if (!list) return;
 
 
   std::cout << Brush::all_brushes.size() << std::endl;
@@ -33,9 +33,15 @@ void BrushListController::Populate() {
     item.className = "brushListItem";
 
     auto btn = document.createElement("button");
-
-    btn.textContent = brush->name;
     item.appendChild(btn);
+
+    auto img = document.createElement("img");
+    img.setAttribute("src", "icon/" + brush->iconPath);
+    btn.appendChild(img);
+
+    auto span = document.createElement("span");
+    btn.appendChild(span);
+    span.textContent = brush->name;
 
     btn.addEventListener("click", [brush](ultralight::dom::Event) {
       std::cout << "Clicked: " << brush->name << "\n";

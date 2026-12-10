@@ -94,7 +94,139 @@ std::string FindPngTextChunk(const std::string& filename, std::string header) {
 }
 
 
-Brush* Brush::BrushFromXML(const std::string& xml) {
+template<typename T>
+T clamp(T v, T lo, T hi) { return std::max(lo, std::min(v, hi)); }
+
+
+GLuint generateOpenGLTextureFromKritaBrushCData(
+    const std::string& cdataXml,
+    int* outWidth = nullptr,
+    int* outHeight = nullptr)
+{
+    pugi::xml_document doc;
+    pugi::xml_parse_result result = doc.load_string(cdataXml.c_str());
+    if (!result) {
+        // Invalid XML
+        return 0;
+    }
+
+    pugi::xml_node brush = doc.child("Brush");
+    if (!brush || std::string(brush.attribute("type").as_string()) != "auto_brush") {
+        return 0; // only auto_brush is supported here
+    }
+
+    pugi::xml_node mask = brush.child("MaskGenerator");
+    if (!mask) return 0;
+
+    // ---- Extract parameters ----
+    float diameter  = mask.attribute("diameter").as_float(40.0f);
+    float ratio     = mask.attribute("ratio").as_float(1.0f);
+    float hfade     = mask.attribute("hfade").as_float(1.0f);
+    float vfade     = mask.attribute("vfade").as_float(1.0f);
+    int   spikes    = mask.attribute("spikes").as_int(2);
+    std::string type = mask.attribute("type").as_string("circle");
+    std::string id   = mask.attribute("id").as_string("default");
+    bool antialias  = mask.attribute("antialiasEdges").as_bool(true);
+
+    // Density / randomness are applied later by the stamp, not in the base mask
+    // float density    = brush.attribute("density").as_float(1.0f);
+    // float randomness = brush.attribute("randomness").as_float(0.0f);
+
+    // Texture size (make it a bit larger than diameter for filtering)
+    int size = static_cast<int>(std::ceil(diameter * 1.25f));
+    if (size < 4) size = 4;
+    if (size % 2 == 1) size++; // even is nicer for centering
+
+    int width  = size;
+    int height = size;
+
+    if (outWidth)  *outWidth  = width;
+    if (outHeight) *outHeight = height;
+
+    std::vector<uint8_t> pixels(width * height, 0);
+
+    const float cx = (width  - 1) * 0.5f;
+    const float cy = (height - 1) * 0.5f;
+    const float radiusX = diameter * 0.5f;
+    const float radiusY = radiusX * ratio;
+
+    const bool isCircle = (type == "circle");
+
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            float dx = x - cx;
+            float dy = y - cy;
+
+            float value = 0.0f;
+
+            if (isCircle) {
+                // Normalized distance
+                float nx = dx / radiusX;
+                float ny = dy / radiusY;
+                float dist = std::sqrt(nx * nx + ny * ny);
+
+                if (dist <= 1.0f) {
+                    if (id == "default" || id.empty()) {
+                        // Default mask: linear fade controlled by hfade/vfade
+                        // Approximate Krita's default generator
+                        float fade = std::min(hfade, vfade); // simple version
+                        if (fade >= 1.0f) {
+                            value = 1.0f;
+                        } else {
+                            float edge = 1.0f - fade;
+                            if (dist <= edge) value = 1.0f;
+                            else value = 1.0f - (dist - edge) / (1.0f - edge);
+                        }
+                    } else {
+                        // Soft / Gaussian fallback: simple smoothstep
+                        float t = 1.0f - dist;
+                        value = t * t * (3.0f - 2.0f * t);
+                    }
+                }
+            } else {
+                // Rectangle
+                float nx = std::abs(dx) / radiusX;
+                float ny = std::abs(dy) / radiusY;
+                if (nx <= 1.0f && ny <= 1.0f) {
+                    float edgeX = 1.0f - hfade;
+                    float edgeY = 1.0f - vfade;
+                    float fx = (nx <= edgeX) ? 1.0f : 1.0f - (nx - edgeX) / (1.0f - edgeX);
+                    float fy = (ny <= edgeY) ? 1.0f : 1.0f - (ny - edgeY) / (1.0f - edgeY);
+                    value = std::min(fx, fy);
+                }
+            }
+
+            // Spikes (simple polar modulation for circle)
+            if (isCircle && spikes > 2 && value > 0.0f) {
+                float angle = std::atan2(dy, dx);
+                float spikeMod = 0.5f + 0.5f * std::cos(angle * spikes);
+                value *= (0.7f + 0.3f * spikeMod); // mild effect
+            }
+
+            value = clamp(value, 0.0f, 1.0f);
+            pixels[y * width + x] = static_cast<uint8_t>(value * 255.0f);
+        }
+    }
+
+    // ---- Upload to OpenGL ----
+    GLuint tex = 0;
+    glGenTextures(1, &tex);
+    glBindTexture(GL_TEXTURE_2D, tex);
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, width, height, 0,
+                 GL_RED, GL_UNSIGNED_BYTE, pixels.data());
+
+    glBindTexture(GL_TEXTURE_2D, 0);
+
+    return tex;
+}
+
+Brush* Brush::BrushFromXML(const std::string& xml, std::map<std::string, std::vector<GLuint>>& texture_by_name_) {
     // NOTE: this does NOT apply textures to it-- That part is done in the LoadBrushesFromBundle
 
     Brush* brush = nullptr;
@@ -121,6 +253,29 @@ Brush* Brush::BrushFromXML(const std::string& xml) {
     brush->paintopid = paintopid_;
     //std::cout << brush->name << " is " << brush->paintopid << std::endl;
 
+    if(paintopid_ == "paintbrush")
+        brush->iconPath = "silk/pencil.png";
+
+    else if(paintopid_ == "hairybrush")
+        brush->iconPath = "silk/paintbrush.png";
+
+    else if(paintopid_ == "colorsmudge")
+        brush->iconPath = "silk/page_white_swoosh.png";
+
+    else if(paintopid_ == "hatchingbrush")
+        brush->iconPath = "silk/shading.png";
+
+    else if(paintopid_ == "tangentnormal")
+        brush->iconPath = "silk/vector.png";
+
+    else if(paintopid_ == "spraybrush")
+        brush->iconPath = "silk/sport_shuttlecock.png";
+
+    else if(paintopid_ == "filter")
+        brush->iconPath = "silk/contrast.png";
+
+    else
+        brush->iconPath = "silk/exclamation.png";
 
 
     std::unordered_map<std::string, std::function<void(const char*)>> setters = {
@@ -130,13 +285,13 @@ Brush* Brush::BrushFromXML(const std::string& xml) {
         {"ScatterValue", [brush](const char* v) { brush->scatter = std::stof(v); }},
         {"RotationValue",[brush](const char* v) { brush->rotation= std::stof(v); }},
         {"requiredBrushFile", [brush](const char* v) {brush->requiredBrushFile = v;}},
-        {"CompositeOp", [brush](const char* v) {brush->CompositeOp = v;}},
+        {"brush_definition", [brush](const char* v) {brush->brushtipcdata = v;}},
     };
 
     for (pugi::xml_node param : preset.children()) {
         std::string param_name = param.attribute("name").as_string();
 
-        if (brush->name == "Pencil_HB") {
+        if (brush->name == "f)_Dry_Roller") {
             //std::cout << param_name << " = " << param.child_value() << "\n";
         }
 
@@ -144,6 +299,15 @@ Brush* Brush::BrushFromXML(const std::string& xml) {
         if (it != setters.end()) {
             it->second(param.child_value());   // or param.attribute("value").as_string()
         }
+    }
+
+    if (brush->requiredBrushFile == "") {
+        GLuint tip = generateOpenGLTextureFromKritaBrushCData(brush->brushtipcdata);
+        //std::cout << brush->brushtipcdata << std::endl;
+        brush->textures = {tip};
+    } else {
+        //std::cout << brush->name << ": " << brush->requiredBrushFile << std::endl;
+        brush->textures = texture_by_name_[brush->requiredBrushFile];
     }
 
     return brush;
@@ -178,7 +342,7 @@ std::vector<Brush*> Brush::LoadBrushesFromBundle(const char* path) {
 
 
   std::cout << "Extract done" << std::endl;  // flush
-std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+//std::this_thread::sleep_for(std::chrono::milliseconds(1000));
 
 
 
@@ -187,9 +351,8 @@ std::this_thread::sleep_for(std::chrono::milliseconds(1000));
         std::filesystem::path epath = entry.path();
         std::string preset = FindPngTextChunk(epath, "preset");
 
-        Brush *brush = Brush::BrushFromXML(preset);
+        Brush *brush = Brush::BrushFromXML(preset, texture_by_name_);
 
-        brush->textures = texture_by_name_[brush->requiredBrushFile];
 
         vec.push_back(brush);
         //std::cout << "Added brush: " << brush->name << " (total " << vec.size() << ")\n";
@@ -234,7 +397,7 @@ void Brush::LineBrush(float x1, float y1, float x2, float y2) {
   float py = nx;
 
   accumulator += length;
-  float trueSpacing = spacing * size * 0.5;
+  float trueSpacing = spacing * size;
   int i = 0;
   while (accumulator > trueSpacing) {
 
@@ -251,8 +414,9 @@ void Brush::LineBrush(float x1, float y1, float x2, float y2) {
     GLuint tex = 0;
     if (textures.size() > 0) {
       tex = textures[std::rand() % textures.size()];
+      //std::cout<< tex;
     }
-    Util::active_project->active_layer->StampBrush(vx, vy, size * 2.0, tex, 0.4);
+    Util::active_project->active_layer->StampBrush(vx, vy, size * 2.0, tex, opacity);
     accumulator -= trueSpacing;
     i++;
   }

@@ -8,7 +8,6 @@ using namespace ultralight;
 
 class Project {
 public:
-    //static DrawingLayer* layer;           // current active drawing layer (optional)
     static RefPtr<View> view;
 
     static GLFWwindow* drawingWindow;
@@ -27,6 +26,8 @@ public:
     void UploadToUltralight();
     bool needsComposite = true;
 
+    void UpdateLayerList();
+
 private:
     int width_;
     int height_;
@@ -40,6 +41,9 @@ private:
     GLuint compositeVBO_ = 0;
     GLuint compositeEBO_ = 0;
 
+    GLuint compositeShader_ = 0;
 
+
+    void InitShaders();
     void InitCompositeGL();
 };

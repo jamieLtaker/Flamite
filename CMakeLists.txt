@@ -4,16 +4,14 @@ project(MyArtApp LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 
 find_package(Ultralight REQUIRED)
-
-# Copy the assets folder into the build directory
-file(COPY ${CMAKE_SOURCE_DIR}/assets
-     DESTINATION ${CMAKE_BINARY_DIR})
-add_executable(MyArtApp main.cpp gl.c include/miniz/miniz.c DrawingLayer.cpp Brush.cpp Util.cpp include/lodepng/lodepng.cpp include/pugixml/pugixml.cpp Project.cpp BrushListController.cpp)   # <-- this line must have real files
+add_executable(MyArtApp main.cpp gl.c include/miniz/miniz.c DrawingLayer.cpp Brush.cpp Util.cpp include/lodepng/lodepng.cpp include/pugixml/pugixml.cpp Project.cpp BrushListController.cpp MyApp.cpp)   # <-- this line must have real files
 target_include_directories(MyArtApp PRIVATE include/)
 target_include_directories(MyArtApp PRIVATE include/miniz)
 target_include_directories(MyArtApp PRIVATE include/lodepng)
 target_include_directories(MyArtApp PRIVATE include/pugixml)
 
+add_subdirectory(include/OpenPSD)
+target_link_libraries(MyArtApp PRIVATE openpsd)
 
 find_package(GLEW REQUIRED)
 target_link_libraries(MyArtApp PRIVATE GLEW::GLEW)

@@ -1,4 +1,4 @@
-
+#pragma once
 #include <filesystem>
 
 
@@ -16,12 +16,13 @@
 
 class Util {
 public:
-    static std::vector<GLuint> LoadTextureVec(const char* path);
-    static bool ExtractBundle(const std::string& bundlePath, const std::string& outDir);
 
     static Project* active_project;
 
+    static std::filesystem::path GetExecutableDir();
 
+    static std::vector<GLuint> LoadTextureVec(const char* path);
+    static bool ExtractBundle(const std::string& bundlePath, const std::string& outDir);
     static std::vector<GLuint> LoadGBR(const std::filesystem::path& path);
     static std::vector<GLuint> LoadGIH(const std::filesystem::path& path);
     static GLuint LoadPNG(const char* path);

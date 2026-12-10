@@ -24,10 +24,11 @@ public:
 
 
     // Icon
-    GLuint icon = 0;
+    std::string iconPath;
     std::string name;
     std::string paintopid;
     std::string requiredBrushFile;
+    std::string brushtipcdata;
     // Actual properties
     float size = 24.0f;
     float spacing = 0.1;
@@ -48,5 +49,5 @@ private:
     std::vector<GLuint> textures;
     std::map<std::string, GLuint> texture_by_name;
 
-    static Brush* BrushFromXML(const std::string& xml);
+    static Brush* BrushFromXML(const std::string& xml, std::map<std::string, std::vector<GLuint>>& texture_by_name_);
 };
