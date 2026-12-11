@@ -3,6 +3,11 @@
 #include <Ultralight/ImageSource.h>
 #include <vector>
 #include <string>
+extern "C" {
+#include <openpsd/psd.h>
+#include <openpsd/psd_stream.h>
+#include <openpsd/psd_error.h>
+}
 
 using ultralight::RefPtr;
 
@@ -25,6 +30,7 @@ public:
   GLuint GetTexture() const { return texture_; }
   int GetWidth() const { return width_; }
   int GetHeight() const { return height_; }
+  static DrawingLayer* LoadLayer(psd_document_t* doc, int i, int canvasWidth, int canvasHeight);
 
   float opacity = 1.0;
   std::string name = "Layer1";

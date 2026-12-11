@@ -44,7 +44,7 @@ void BrushListController::Populate() {
     span.textContent = brush->name;
 
     btn.addEventListener("click", [brush](ultralight::dom::Event) {
-      std::cout << "Clicked: " << brush->requiredBrushFile << "\n";
+      std::cout << "Clicked: " << brush->name << "\n";
         if (brush)
             Brush::selected_brush = brush;  // or however you switch
     });

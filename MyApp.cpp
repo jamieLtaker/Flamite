@@ -42,7 +42,8 @@ MyApp::MyApp() {
     panel_->view()->LoadURL("file:///index.html");
     window_->ShowWhenReady();
 
-    project = new Project(512, 512);
+    project = new Project(1920, 1028);
+    //project = new Project(512, 512);
     Util::active_project = project;
 }
 
@@ -57,7 +58,7 @@ void MyApp::OnDOMReady(View* caller, uint64_t frame_id, bool is_main_frame, cons
     brushList_ = new BrushListController(panel_->view().get());
     brushList_->Populate();
 
-    project->LoadProject("/build/test.psd");
+    project->LoadProject("build/test.psd");
 
     project->UpdateLayerList();
 }
@@ -104,8 +105,8 @@ void MyApp::UpdateCanvasRect() {
 bool MyApp::OnMouseEvent(Window* window, const MouseEvent& evt) {
     UpdateCanvasRect();
 
-    float x = (evt.x - lower_x) * (512.0f / (upper_x - lower_x));
-    float y = (1.0f - (evt.y - lower_y) / (upper_y - lower_y)) * 512.0f;
+    float x = (evt.x - lower_x) * (Util::active_project->width_ / (upper_x - lower_x));
+    float y = (1.0f - (evt.y - lower_y) / (upper_y - lower_y)) * Util::active_project->height_;
 
     if (evt.type == MouseEvent::kType_MouseDown && evt.button == MouseEvent::kButton_Left) {
         isDrawing = true;

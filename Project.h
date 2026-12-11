@@ -29,10 +29,10 @@ public:
     void UpdateLayerList();
 
     void LoadProject(const std::string& path);
-
-private:
     int width_;
     int height_;
+
+private:
 
     RefPtr<Bitmap> bitmap_;
     RefPtr<ImageSource> source_;

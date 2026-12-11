@@ -138,3 +138,50 @@ glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
   glBindVertexArray(0);
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
+DrawingLayer* DrawingLayer::LoadLayer(psd_document_t* doc, int i, int canvasWidth, int canvasHeight) {
+    if (!doc) return nullptr;
+
+    // Correct signature: name is written out through pointers
+    const uint8_t* nameBytes = nullptr;
+    size_t nameLen = 0;
+    psd_document_get_layer_name(doc, i, &nameBytes, &nameLen);
+
+    int top, left, bottom, right;
+    psd_document_get_layer_bounds(doc, i, &top, &left, &bottom, &right);
+
+    int layerWidth  = right - left;
+    int layerHeight = bottom - top;
+    if (layerWidth <= 0 || layerHeight <= 0) return nullptr;
+
+    // Correct signature: size is passed by value, out size is a pointer
+    size_t bufSize = 0;
+    psd_document_render_layer_rgba8(doc, i, nullptr, 0, &bufSize);
+    if (bufSize == 0) return nullptr;
+
+    std::vector<uint8_t> pixels(bufSize);
+    psd_status_t status = psd_document_render_layer_rgba8(
+        doc, i, pixels.data(), bufSize, &bufSize
+    );
+    if (status != PSD_OK) return nullptr;
+
+    DrawingLayer* layer = new DrawingLayer(canvasWidth, canvasHeight);
+
+    glBindTexture(GL_TEXTURE_2D, layer->GetTexture());
+    // Upload at 0,0 for testing (ignore layer offset for now)
+glTexSubImage2D(GL_TEXTURE_2D, 0,
+                0, 0,
+                layerWidth, layerHeight,
+                GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+
+std::cout << "Doc: " << canvasWidth << "x" << canvasHeight << "\n";
+std::cout << "Layer " << i << ": "
+          << left << "," << top << " "
+          << layerWidth << "x" << layerHeight
+          << " bufSize=" << bufSize << "\n";
+
+    if (nameBytes && nameLen > 0) {
+        layer->name = std::string(reinterpret_cast<const char*>(nameBytes), nameLen);
+    }
+
+    return layer;
+}
